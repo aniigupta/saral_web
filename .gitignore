@@ -1,0 +1,21 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Data & Storage directories (WAL & snapshots created at runtime)
+web_pq_storage/
+demo_pq_data/
+test_pq_storage/
+bench_pq_storage/
+interactive_pq_data/
+pq_data/
+*.wal
+*.snapshot.json
+*.tmp.*
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

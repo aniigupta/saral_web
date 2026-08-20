@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Persistent Priority Queue | SaralWeb SDE Challenge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+        </div>
+        <div class="brand-titles">
+          <h1>Persistent Priority Queue <span class="badge-tag">DEPQ Engine</span></h1>
+          <p class="subtitle">Double-Ended Min-Max Heap with Append-Only WAL & Atomic Snapshots</p>
+        </div>
+      </div>
+
+      <div class="header-metrics">
+        <div class="metric-chip">
+          <span class="chip-label">Queue Size</span>
+          <span id="stat-size" class="chip-val">0</span>
+        </div>
+        <div class="metric-chip chip-min">
+          <span class="chip-label">Min Priority Item</span>
+          <span id="stat-peek-min" class="chip-val-sub">None</span>
+        </div>
+        <div class="metric-chip chip-max">
+          <span class="chip-label">Max Priority Item</span>
+          <span id="stat-peek-max" class="chip-val-sub">None</span>
+        </div>
+        <div class="metric-chip chip-status">
+          <span class="status-indicator live"></span>
+          <span id="server-status" class="chip-val-sm">DURABLE WAL</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Responsive Layout -->
+    <main class="app-main">
+      <!-- Left Sidebar: Controls & Presets -->
+      <aside class="sidebar-panel">
+        <!-- Core Operations Form -->
+        <section class="card-box">
+          <h2 class="card-title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+            Insert Element
+          </h2>
+          <form id="insert-form" class="panel-form">
+            <div class="form-group">
+              <label for="input-item-id">Item ID / Identifier</label>
+              <input type="text" id="input-item-id" placeholder="e.g. WORKER_SHIFT_99" required />
+            </div>
+            <div class="form-group">
+              <label for="input-priority">Priority (Numerical)</label>
+              <input type="number" id="input-priority" step="0.1" value="5.0" required />
+              <small class="hint">Lower number = Higher Priority (Min)</small>
+            </div>
+            <div class="form-group">
+              <label for="input-payload">Payload (Optional JSON / String)</label>
+              <textarea id="input-payload" rows="2" placeholder='{"role": "Nurse", "dept": "Emergency"}'></textarea>
+            </div>
+            <button type="submit" id="btn-insert" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              Insert Item (O(log N))
+            </button>
+          </form>
+        </section>
+
+        <!-- Quick Double-Ended Operations -->
+        <section class="card-box">
+          <h2 class="card-title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="7 13 12 18 17 13"></polyline><polyline points="7 6 12 11 17 6"></polyline></svg>
+            Double-Ended Operations
+          </h2>
+          <div class="action-grid">
+            <button id="btn-extract-min" class="btn btn-emerald">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"></polyline></svg>
+              Extract Min (Top)
+            </button>
+            <button id="btn-extract-max" class="btn btn-purple">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="18 15 12 9 6 15"></polyline></svg>
+              Extract Max
+            </button>
+            <button id="btn-peek-min" class="btn btn-outline">Peek Min</button>
+            <button id="btn-peek-max" class="btn btn-outline">Peek Max</button>
+          </div>
+        </section>
+
+        <!-- Real-World Presets -->
+        <section class="card-box">
+          <h2 class="card-title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
+            Load Real-World Presets
+          </h2>
+          <div class="preset-buttons">
+            <button class="btn btn-preset" onclick="seedScenario('workforce')">
+              <span class="preset-icon">🏢</span>
+              <div class="preset-text">
+                <strong>SaralWeb Workforce</strong>
+                <small>Shift allocations & overtime alarms</small>
+              </div>
+            </button>
+            <button class="btn btn-preset" onclick="seedScenario('os_scheduler')">
+              <span class="preset-icon">⚡</span>
+              <div class="preset-text">
+                <strong>OS Task Scheduler</strong>
+                <small>Hardware interrupts & real-time audio</small>
+              </div>
+            </button>
+            <button class="btn btn-preset" onclick="seedScenario('network_qos')">
+              <span class="preset-icon">🌐</span>
+              <div class="preset-text">
+                <strong>Network QoS & WFQ</strong>
+                <small>VoIP packets vs 4K video stream</small>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Durability & Crash Simulation -->
+        <section class="card-box">
+          <h2 class="card-title">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            Durability Controls
+          </h2>
+          <div class="durability-actions">
+            <button id="btn-simulate-crash" class="btn btn-danger-outline" title="Abruptly restart server instance and re-hydrate from WAL">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              Simulate Crash & Recover
+            </button>
+            <button id="btn-compact" class="btn btn-outline" title="Trigger atomic snapshot compaction and WAL truncation">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Compact Snapshot
+            </button>
+            <button id="btn-clear-all" class="btn btn-subtle-danger">Clear All</button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Center Content: Visualizer & Items Grid -->
+      <section class="content-panel">
+        <!-- Heap Tree Visualization Card -->
+        <div class="card-box visualizer-card">
+          <div class="card-header-flex">
+            <div>
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="3"></circle><circle cx="6" cy="19" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M9 17l2.5-9.5"></path><path d="M15 17l-2.5-9.5"></path></svg>
+                Min-Max Heap Tree Visualizer
+              </h2>
+              <p class="section-subtitle">Real-time binary tree representation with alternating Min/Max invariant levels</p>
+            </div>
+            <div class="legend-box">
+              <span class="legend-tag min-tag"><span class="dot-min"></span> Min Level (Even)</span>
+              <span class="legend-tag max-tag"><span class="dot-max"></span> Max Level (Odd)</span>
+            </div>
+          </div>
+
+          <div class="canvas-container">
+            <canvas id="heapCanvas" width="900" height="340"></canvas>
+            <div id="empty-state-notice" class="empty-state hidden">
+              <div class="empty-icon">📭</div>
+              <h3>Priority Queue is Empty</h3>
+              <p>Insert items on the left or select a preset to visualize the Min-Max Heap.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Priority Queue Item List/Grid -->
+        <div class="card-box items-list-card">
+          <div class="card-header-flex">
+            <h2 class="card-title">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+              Items in Queue (<span id="items-count-badge">0</span>)
+            </h2>
+            <div class="search-sort-box">
+              <input type="text" id="filter-input" placeholder="Search by ID or value..." />
+            </div>
+          </div>
+
+          <div id="items-grid" class="items-grid">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Live Write-Ahead Log (WAL) Inspector -->
+      <aside class="wal-inspector-panel">
+        <div class="card-box wal-card">
+          <div class="card-header-flex">
+            <div>
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+                Live Write-Ahead Log (WAL)
+              </h2>
+              <p class="section-subtitle">Real-time persistent append-only records with CRC32</p>
+            </div>
+            <span class="live-dot" title="Streaming changes"></span>
+          </div>
+
+          <div id="snapshot-status-box" class="snapshot-status">
+            <div class="snap-stat-row">
+              <span>Checkpoint Snapshot:</span>
+              <strong id="snap-status-text">Active</strong>
+            </div>
+            <div class="snap-stat-row">
+              <span>Snapshot Items:</span>
+              <span id="snap-item-count">0 items</span>
+            </div>
+          </div>
+
+          <div id="wal-log-stream" class="wal-log-stream">
+            <!-- Dynamically populated with WAL records -->
+          </div>
+        </div>
+
+        <!-- Complexity Cheat Sheet -->
+        <div class="card-box complexity-card">
+          <h3 class="mini-title">⚡ Complexity Matrix</h3>
+          <table class="mini-table">
+            <thead>
+              <tr><th>Operation</th><th>Time</th><th>WAL Durability</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>insert</code></td><td class="good">O(log N)</td><td>O(1) Append</td></tr>
+              <tr><td><code>extract_min</code></td><td class="good">O(log N)</td><td>O(1) Append</td></tr>
+              <tr><td><code>extract_max</code></td><td class="good">O(log N)</td><td>O(1) Append</td></tr>
+              <tr><td><code>peek</code></td><td class="best">O(1)</td><td>-</td></tr>
+              <tr><td><code>update</code></td><td class="good">O(log N)</td><td>O(1) Append</td></tr>
+              <tr><td><code>delete</code></td><td class="good">O(log N)</td><td>O(1) Append</td></tr>
+              <tr><td><code>is_empty</code></td><td class="best">O(1)</td><td>-</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Update Item Modal -->
+    <div id="modal-update" class="modal-overlay hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Update Priority Queue Item</h3>
+          <button class="modal-close" onclick="closeUpdateModal()">&times;</button>
+        </div>
+        <form id="update-form" class="panel-form">
+          <input type="hidden" id="modal-item-id-hidden" />
+          <div class="form-group">
+            <label>Item ID</label>
+            <input type="text" id="modal-item-id-display" disabled />
+          </div>
+          <div class="form-group">
+            <label for="modal-priority">New Priority</label>
+            <input type="number" id="modal-priority" step="0.1" required />
+          </div>
+          <div class="form-group">
+            <label for="modal-payload">New Payload (Optional JSON / String)</label>
+            <textarea id="modal-payload" rows="3"></textarea>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" onclick="closeUpdateModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <script src="app.js?v=3"></script>
+</body>
+</html>
