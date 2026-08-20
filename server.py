@@ -15,8 +15,8 @@ from typing import Any, Dict, List
 
 from module import FilePersistentPriorityQueue, PriorityQueueItem
 
-PORT = 8000
-DATA_DIR = "./web_pq_storage"
+PORT = int(os.environ.get("PORT", 8000))
+DATA_DIR = os.environ.get("DATA_DIR", "./web_pq_storage")
 QUEUE_NAME = "web_queue"
 
 # Global Persistent Priority Queue instance
